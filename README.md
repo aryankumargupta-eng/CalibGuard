@@ -1,7 +1,7 @@
 # CalibGuard — Clinical QC Auditor
 
-**Team CODEHUNTERS (GCET)** · Code Relay 5.0 · Web2 Track: Agentic AI &
-Automation using TrueForge
+**Team CODEHUNTERS (GCET)** The CodeSolstice, NSUT Delhi · Round 2 — Build
+Theme: Worst Day Ever
 
 CalibGuard is an open-source prototype for auditing synthetic pathology
 analyzer quality-control telemetry. It summarizes Westgard multirule findings,
