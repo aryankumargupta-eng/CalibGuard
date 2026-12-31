@@ -98,6 +98,28 @@ http://127.0.0.1:8000/mcp
 The server binds to loopback only. Generate the CSV and SQLite database once
 before connecting.
 
+## Deploy to Vercel
+
+From the project directory, deploy the FastMCP server with the Vercel CLI:
+
+```powershell
+npm install -g vercel
+vercel login
+vercel
+```
+
+Use the production URL shown by Vercel and append `/mcp` as the MCP connector
+endpoint, for example:
+
+```text
+https://your-project.vercel.app/mcp
+```
+
+The server uses bundled synthetic data and copies it to Vercel's writable
+temporary runtime directory on cold start. Because Vercel serverless instances
+are ephemeral, memory, quarantine, and ticket changes are not durable across
+deployments or instance replacements.
+
 ### Optional tunnel access
 
 For the configured Cloudflare Tunnel, DNS rebinding protection remains enabled
@@ -149,3 +171,9 @@ the skill's explicit Chief Pathologist approval gate before invoking them.
 See [`mcp_server/calibguard_mcp.py`](mcp_server/calibguard_mcp.py) and the
 [Westgard QC auditor skill](skills/westgard-qc-auditor/SKILL.md) for the
 implementation and agent workflow.
+
+## Team & AI Disclosure
+
+Team CODEHUNTERS (GCET): Aryan Kumar Gupta (team lead), Alaukik Mishra, Ashish Prajapati, Ashmit Jaiswal.
+
+AI tools (including GitHub Copilot) were used for code assistance, debugging and documentation during development. The problem selection, system design, Westgard QC logic, testing and final decisions were done by the team. All demo data is synthetic.

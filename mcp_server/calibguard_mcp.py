@@ -1,6 +1,8 @@
 """MCP tools for synthetic clinical analyzer QC auditing and containment."""
 
 import json
+import os
+import shutil
 import sqlite3
 import uuid
 from contextlib import closing
@@ -12,10 +14,35 @@ import numpy as np
 import pandas as pd
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+from starlette.responses import HTMLResponse
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DATA_DIR = PROJECT_ROOT / "data"
+BUNDLED_DATA_DIR = PROJECT_ROOT / "data"
+DATA_DIR = (
+    Path("/tmp/calibguard-data")
+    if os.environ.get("VERCEL")
+    else BUNDLED_DATA_DIR
+)
+
+
+def _prepare_runtime_data() -> None:
+    if DATA_DIR == BUNDLED_DATA_DIR:
+        return
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    for source_name in (
+        "analyzer_logs.csv",
+        "lis_patient_batches.db",
+        "agent_memory.json",
+        "biomedical_tickets.jsonl",
+    ):
+        source = BUNDLED_DATA_DIR / source_name
+        target = DATA_DIR / source_name
+        if source.exists() and not target.exists():
+            shutil.copy2(source, target)
+
+
+_prepare_runtime_data()
 LOG_PATH = DATA_DIR / "analyzer_logs.csv"
 DATABASE_PATH = DATA_DIR / "lis_patient_batches.db"
 MEMORY_PATH = DATA_DIR / "agent_memory.json"
@@ -26,7 +53,7 @@ mcp = FastMCP(
     host="127.0.0.1",
     port=8000,
     transport_security=TransportSecuritySettings(
-        enable_dns_rebinding_protection=True,
+        enable_dns_rebinding_protection=not bool(os.environ.get("VERCEL")),
         allowed_hosts=[
             "127.0.0.1:*",
             "localhost:*",
@@ -39,6 +66,54 @@ mcp = FastMCP(
         ],
     ),
 )
+
+
+@mcp.custom_route("/", methods=["GET"], include_in_schema=False)
+async def deployment_status(request: Any) -> HTMLResponse:
+    return HTMLResponse(
+        """
+        <!doctype html>
+        <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>CalibGuard MCP</title>
+            <style>
+              body {
+                margin: 0;
+                min-height: 100vh;
+                display: grid;
+                place-items: center;
+                background: #08111f;
+                color: #e8eef7;
+                font-family: system-ui, sans-serif;
+              }
+              main {
+                max-width: 42rem;
+                padding: 2rem;
+                text-align: center;
+              }
+              code {
+                display: inline-block;
+                margin-top: 1rem;
+                padding: .65rem .9rem;
+                border: 1px solid #334155;
+                border-radius: .5rem;
+                background: #111827;
+                color: #93c5fd;
+              }
+            </style>
+          </head>
+          <body>
+            <main>
+              <h1>CalibGuard MCP is running</h1>
+              <p>Connect your MCP client to the streamable HTTP endpoint:</p>
+              <code>/mcp</code>
+            </main>
+          </body>
+        </html>
+        """
+    )
 
 
 def _utc_now() -> str:
